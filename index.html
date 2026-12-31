@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="时钟">
+<title>时钟天气</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#000;color:#f3ede0;overflow:hidden;font-family:-apple-system,"Helvetica Neue",sans-serif;-webkit-user-select:none}
+#wrap{display:-webkit-flex;display:flex;height:100%}
+#left,#right{box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center}
+#left{width:52%;padding:0 3vw 0 5vw;border-right:1px solid #4a3f2a}
+#right{width:48%;padding:0 4vw}
+.gold{color:#c9a96a}
+#place{font-size:1.7vmin;letter-spacing:.45em}
+#time{font-family:"HelveticaNeue-UltraLight","Helvetica Neue",sans-serif;font-weight:100;font-size:17vw;line-height:1.15;white-space:nowrap}
+#date{font-size:2.8vmin;letter-spacing:.15em;font-weight:300}
+#count{font-size:2.2vmin;line-height:2;font-weight:300;margin-top:7vmin;color:#bbb4a5}
+#quote{font-size:2.5vmin;margin-top:4vmin;letter-spacing:.2em}
+#now{font-size:6vmin;font-weight:200}
+#sub,#rain{font-size:1.9vmin;line-height:2;font-weight:300;margin-top:1vmin;color:#bbb4a5}
+.row{display:-webkit-flex;display:flex;margin-top:3vmin;text-align:center}
+.cell{-webkit-flex:1;flex:1;font-size:1.9vmin;line-height:1.8;font-weight:300}
+#kl,#fx{border-top:1px solid #2c2619;margin-top:3vmin;padding-top:3vmin;font-weight:300;font-size:2.3vmin}
+#kl{color:#c9a96a}
+#fx{line-height:1.9}
+#status{font-size:1.4vmin;color:#666;margin-top:3vmin;min-height:1em}
+@media (orientation:portrait){
+#wrap{-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;text-align:center}
+#left,#right{width:100%;padding:0 6vw;border:0}
+#time{font-size:30vw}
+#count{margin-top:2vmin}#quote{margin:2vmin 0 4vmin}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="left">
+<div id="place" class="gold">SUNGAI PELEK · SEPANG</div>
+<div id="time">--:--</div>
+<div id="date"></div>
+<div id="count"></div>
+<div id="quote" class="gold"></div>
+</div>
+<div id="right">
+<div id="now">天气载入中</div>
+<div id="sub"></div>
+<div id="days" class="row"></div>
+<div id="rain"></div>
+<div id="kl"></div>
+<div id="fx"></div>
+<div id="status"></div>
+</div>
+</div>
+<script>
+var LAT=2.65, LON=101.72;
+var WEEK=['日','一','二','三','四','五','六'];
+function $(id){return document.getElementById(id);}
+function pad(n){return n<10?'0'+n:''+n;}
+function tick(){
+  var d=new Date(Date.now()+8*3600000); // 马来西亚时间 UTC+8
+  $('time').textContent=pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
+  $('date').textContent=(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日　星期'+WEEK[d.getUTCDay()]+'　'+lunar(today());
+  daily();
+}
+function text(c){
+  if(c===0)return '晴';
+  if(c<=2)return '少云';
+  if(c===3)return '阴';
+  if(c<=48)return '有雾';
+  if(c<=57)return '毛毛雨';
+  if(c<=67)return '雨';
+  if(c<=77)return '雪';
+  if(c<=82)return '阵雨';
+  return '雷雨';
+}
+
+/* ===== 可自行修改：每日一句（每天换一句） ===== */
+var QUOTES=['慢一点，也是在前进','平安喜乐，就是好日子','今天也要好好吃饭','心静，事就顺','知足常乐','家和万事兴','一步一步来'];
+/* ===== 节日（伊斯兰节日以官方公布为准），可自行加家人生日 ===== */
+var HOLIDAYS=[['2027-01-01','元旦'],['2027-02-06','农历新年'],['2027-03-10','开斋节'],['2027-05-17','哈芝节'],['2027-05-20','卫塞节'],['2027-08-31','国庆日'],['2027-09-16','马来西亚日'],['2027-10-28','屠妖节'],['2027-12-25','圣诞节'],['2028-01-01','元旦']];
+var LUNAR=[[20788,"10",23],[20796,"11",1],[20826,"12",1],[20855,"1",1],[20885,"2",1],[20915,"3",1],[20944,"4",1],[20974,"5",1],[21003,"6",1],[21032,"7",1],[21062,"8",1],[21091,"9",1],[21120,"10",1],[21150,"11",1],[21180,"12",1],[21209,"1",1],[21239,"2",1],[21269,"3",1],[21299,"4",1],[21328,"5",1],[21358,"5bis",1],[21387,"6",1],[21416,"7",1],[21446,"8",1],[21475,"9",1],[21504,"10",1],[21534,"11",1],[21564,"12",1],[21593,"1",1],[21623,"2",1],[21653,"3",1],[21682,"4",1],[21712,"5",1],[21741,"6",1],[21771,"7",1],[21800,"8",1],[21830,"9",1],[21859,"10",1],[21888,"11",1],[21918,"12",1],[21947,"1",1],[21977,"2",1],[22007,"3",1],[22036,"4",1],[22066,"5",1],[22096,"6",1],[22125,"7",1],[22155,"8",1],[22184,"9",1],[22214,"10",1],[22243,"11",1],[22273,"12",1],[22302,"1",1],[22331,"2",1],[22361,"3",1],[22391,"3bis",1],[22420,"4",1],[22450,"5",1],[22479,"6",1],[22509,"7",1],[22539,"8",1],[22568,"9",1],[22598,"10",1],[22627,"11",1],[22657,"12",1],[22686,"1",1],[22716,"2",1],[22745,"3",1],[22774,"4",1],[22804,"5",1],[22833,"6",1],[22863,"7",1],[22893,"8",1],[22922,"9",1],[22952,"10",1],[22982,"11",1],[23011,"12",1],[23041,"1",1],[23070,"2",1],[23100,"3",1],[23129,"4",1],[23158,"5",1],[23188,"6",1],[23217,"7",1],[23247,"8",1],[23276,"9",1],[23306,"10",1],[23336,"11",1],[23366,"11bis",1],[23395,"12",1],[23425,"1",1],[23454,"2",1],[23484,"3",1],[23513,"4",1],[23542,"5",1],[23572,"6",1],[23601,"7",1],[23631,"8",1],[23660,"9",1],[23690,"10",1],[23720,"11",1],[23749,"12",1],[23779,"1",1],[23809,"2",1],[23838,"3",1],[23868,"4",1],[23897,"5",1],[23926,"6",1],[23956,"7",1],[23985,"8",1],[24014,"9",1],[24044,"10",1],[24074,"11",1],[24103,"12",1]];
+function now8(){return new Date(Date.now()+8*3600000);}
+function today(){return Math.floor((Date.now()+8*3600000)/86400000);}
+function hm(ms){var d=new Date(ms+8*3600000);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());}
+function lunar(n){
+  var i=LUNAR.length-1;
+  while(i>0&&LUNAR[i][0]>n)i--;
+  var m=LUNAR[i][1], d=n-LUNAR[i][0]+LUNAR[i][2];
+  var M=['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+  var N=['一','二','三','四','五','六','七','八','九','十'];
+  var day=d<=10?'初'+N[d-1]:d<20?'十'+N[d-11]:d===20?'二十':d<30?'廿'+N[d-21]:'三十';
+  return '农历'+(m.indexOf('bis')>0?'闰':'')+M[parseInt(m,10)-1]+'月'+day;
+}
+function daily(){
+  var n=today(), list=[];
+  for(var i=0;i<HOLIDAYS.length&&list.length<3;i++){
+    var p=HOLIDAYS[i][0].split('-'), left=Date.UTC(+p[0],p[1]-1,+p[2])/86400000-n;
+    if(left>=0)list.push(HOLIDAYS[i][1]+(left===0?' 就是今天':' '+left+' 天'));
+  }
+  $('count').textContent=list.join('　·　');
+  $('quote').textContent=QUOTES[n%QUOTES.length];
+}
+function get(url,ok,bad){
+  var x=new XMLHttpRequest();
+  x.open('GET',url); x.timeout=20000;
+  x.onload=function(){try{if(x.status!==200)throw 0;ok(JSON.parse(x.responseText));}catch(e){bad();}};
+  x.onerror=x.ontimeout=bad;
+  x.send();
+}
+var sun='', air='';
+function sub(){$('sub').textContent=[sun,air].filter(Boolean).join('　·　');}
+function extras(){
+  var at='?latitude='+LAT+'&longitude='+LON+'&timezone=Asia%2FKuala_Lumpur';
+  get('https://api.open-meteo.com/v1/forecast'+at+'&hourly=precipitation_probability&daily=sunrise,sunset&timeformat=unixtime&forecast_days=2',function(r){
+    sun='日出 '+hm(r.daily.sunrise[0]*1000)+'　日落 '+hm(r.daily.sunset[0]*1000); sub();
+    var h=r.hourly, out=[];
+    for(var i=0;i<h.time.length&&out.length<4;i++){
+      if(h.time[i]*1000>Date.now())out.push(hm(h.time[i]*1000)+' '+h.precipitation_probability[i]+'%');
+    }
+    $('rain').innerHTML='降雨概率<br>'+out.join('　');
+  },function(){$('rain').textContent='降雨数据暂时无法载入';});
+  get('https://air-quality-api.open-meteo.com/v1/air-quality'+at+'&current=us_aqi',function(r){
+    var v=Math.round(r.current.us_aqi);
+    air='空气 '+(v<=50?'良好':v<=100?'中等':v<=150?'敏感人群注意':v<=200?'不健康':'很不健康')+' (AQI '+v+')'; sub();
+  },function(){air='';sub();});
+}
+var last='';
+var fxOk=false;
+function rates(){
+  get('https://open.er-api.com/v6/latest/MYR',function(r){
+    var u=1/r.rates.USD, c=1/r.rates.CNY;
+    if(!isFinite(u)||!isFinite(c))throw 0;
+    var d=new Date(r.time_last_update_unix*1000+8*3600000);
+    fxOk=true;
+    $('fx').innerHTML='<div>1 美元 = RM '+u.toFixed(3)+'</div><div>1 人民币 = RM '+c.toFixed(3)+'</div><div style="font-size:1.4vmin;color:#666">'+(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' 汇率 · ExchangeRate-API</div>';
+  },function(){if(!fxOk)$('fx').textContent='汇率暂时无法载入';});
+}
+function klWeather(){
+  get('https://api.open-meteo.com/v1/forecast?latitude=3.139&longitude=101.6869&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKuala_Lumpur&forecast_days=1',function(r){
+    var c=r.current_weather, d=r.daily;
+    $('kl').textContent='吉隆坡　'+Math.round(c.temperature)+'° '+text(c.weathercode)+'　'+Math.round(d.temperature_2m_min[0])+'° / '+Math.round(d.temperature_2m_max[0])+'°　降雨 '+d.precipitation_probability_max[0]+'%';
+  },function(){$('kl').textContent='吉隆坡天气暂时无法载入';});
+}
+function weather(){
+  var x=new XMLHttpRequest();
+  x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKuala_Lumpur&forecast_days=4');
+  x.timeout=20000;
+  x.onload=function(){
+    if(x.status!==200){fail();return;}
+    try{
+      var r=JSON.parse(x.responseText), c=r.current_weather, d=r.daily, html='';
+      $('now').textContent=Math.round(c.temperature)+'°　'+text(c.weathercode);
+      for(var i=0;i<d.time.length;i++){
+        var p=d.time[i].split('-');
+        var w=new Date(Date.UTC(+p[0],p[1]-1,+p[2])).getUTCDay();
+        html+='<div class="cell"><div class="gold">'+(i===0?'今天':'周'+WEEK[w])+'</div><div>'+text(d.weathercode[i])+'</div><div>'+Math.round(d.temperature_2m_min[i])+'° / '+Math.round(d.temperature_2m_max[i])+'°</div><div>降雨 '+d.precipitation_probability_max[i]+'%</div></div>';
+      }
+      $('days').innerHTML=html;
+      var t=new Date(Date.now()+8*3600000);
+      last=pad(t.getUTCHours())+':'+pad(t.getUTCMinutes());
+      $('status').textContent='更新于 '+last+' · Open-Meteo';
+    }catch(e){fail();}
+  };
+  x.onerror=x.ontimeout=fail;
+  x.send();
+}
+function fail(){
+  $('status').textContent='天气更新失败'+(last?'，显示的是 '+last+' 的数据':'')+'，稍后重试';
+  setTimeout(weather,60000);
+}
+tick(); setInterval(tick,1000);
+weather(); setInterval(weather,30*60000);
+extras(); setInterval(extras,30*60000);
+klWeather(); setInterval(klWeather,30*60000);
+rates(); setInterval(rates,60*60000);
+</script>
+</body>
+</html>
